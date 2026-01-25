@@ -22,10 +22,35 @@ interface NoteCardProps {
 }
 
 export function NoteCard({ note, onDelete }: NoteCardProps) {
+  const stripHtmlAndMarkdown = (text: string): string => {
+    // Strip HTML tags
+    let cleaned = text.replace(/<[^>]*>/g, '')
+
+    // Strip markdown formatting
+    cleaned = cleaned
+      .replace(/^#+\s+/gm, '') // Headers
+      .replace(/\*\*([^*]+)\*\*/g, '$1') // Bold
+      .replace(/\*([^*]+)\*/g, '$1') // Italic
+      .replace(/__([^_]+)__/g, '$1') // Bold (underscore)
+      .replace(/_([^_]+)_/g, '$1') // Italic (underscore)
+      .replace(/~~([^~]+)~~/g, '$1') // Strikethrough
+      .replace(/`([^`]+)`/g, '$1') // Inline code
+      .replace(/\[([^\]]+)\]\([^\)]+\)/g, '$1') // Links
+      .replace(/^[-*+]\s+/gm, '') // Unordered lists
+      .replace(/^\d+\.\s+/gm, '') // Ordered lists
+      .replace(/^>\s+/gm, '') // Blockquotes
+
+    // Collapse whitespace and trim
+    cleaned = cleaned.replace(/\s+/g, ' ').trim()
+
+    return cleaned
+  }
+
   const getPreviewText = () => {
     if (note.note_type === 'markdown') {
       const content = note.content as unknown as MarkdownContent
-      return content.markdown.slice(0, 150)
+      const plainText = stripHtmlAndMarkdown(content.markdown)
+      return plainText.slice(0, 150)
     } else {
       const content = note.content as unknown as TodoContent
       const completedCount = content.items.filter(item => item.completed).length
